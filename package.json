@@ -1,0 +1,17 @@
+{
+  "name": "practica-final-codex-backend",
+  "version": "1.0.0",
+  "description": "Backend Node.js minimalista para ejecucion local.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "nodejs",
+    "backend"
+  ],
+  "author": "",
+  "license": "MIT"
+}
