@@ -9,6 +9,49 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+function sendText(res, statusCode, text, contentType = "text/plain; charset=utf-8") {
+  res.writeHead(statusCode, {
+    "Content-Type": contentType,
+    "Content-Length": Buffer.byteLength(text)
+  });
+
+  res.end(text);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let rawData = "";
+
+    req.on("data", (chunk) => {
+      rawData += chunk;
+
+      if (rawData.length > 1e6) {
+        reject(new Error("Body too large"));
+      }
+    });
+
+    req.on("end", () => {
+      if (!rawData) {
+        resolve({});
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawData);
+        resolve(parsed);
+      } catch (_error) {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+
+    req.on("error", () => {
+      reject(new Error("Unable to read request body"));
+    });
+  });
+}
+
 module.exports = {
-  sendJson
+  readJsonBody,
+  sendJson,
+  sendText
 };

@@ -34,17 +34,46 @@ http://localhost:3000
 
 Puedes cambiar el puerto con la variable de entorno `PORT`.
 
-Ejemplo en PowerShell:
-
-```powershell
-$env:PORT=4000
-npm start
-```
-
 ## Endpoints disponibles
 
+### Base
 - `GET /`
 - `GET /api/health`
+
+### Autenticacion
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/forgot-password`
+
+### Usuarios (CRUD)
+- `GET /api/users`
+- `GET /api/users/:id`
+- `POST /api/users`
+- `PUT /api/users/:id`
+- `DELETE /api/users/:id`
+
+### Documentacion para frontend
+- `GET /api/docs/openapi.json`
+
+Este endpoint entrega la especificacion OpenAPI 3.0.3 para facilitar la integracion con frontend.
+
+## Ejemplos de consumo
+
+Registro:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Ana","email":"ana@example.com","password":"Password123"}'
+```
+
+Login:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@example.com","password":"Password123"}'
+```
 
 ## Pruebas
 
