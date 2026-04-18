@@ -44,16 +44,154 @@ test("GET / responde con informacion principal de la aplicacion", async () => {
   }
 });
 
-test("GET /api/health responde con estado y timestamp", async () => {
+test("GET /api/docs/openapi.json devuelve documento OpenAPI", async () => {
   const server = await createTestServer();
 
   try {
-    const response = await fetch(`${server.url}/api/health`);
+    const response = await fetch(`${server.url}/api/docs/openapi.json`);
     const body = await response.json();
 
     assert.equal(response.status, 200);
-    assert.equal(body.status, "ok");
-    assert.ok(Date.parse(body.timestamp));
+    assert.equal(body.openapi, "3.0.3");
+    assert.ok(body.paths["/api/auth/login"]);
+  } finally {
+    await server.close();
+  }
+});
+
+test("flujo de registro, login y recuperacion funciona", async () => {
+  const server = await createTestServer();
+
+  try {
+    const registerResponse = await fetch(`${server.url}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Ana Perez",
+        email: "ana@test.com",
+        password: "Password123"
+      })
+    });
+    const registerBody = await registerResponse.json();
+
+    assert.equal(registerResponse.status, 201);
+    assert.equal(registerBody.user.email, "ana@test.com");
+
+    const loginResponse = await fetch(`${server.url}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "ana@test.com",
+        password: "Password123"
+      })
+    });
+    const loginBody = await loginResponse.json();
+
+    assert.equal(loginResponse.status, 200);
+    assert.ok(loginBody.token);
+    assert.equal(loginBody.user.name, "Ana Perez");
+
+    const forgotPasswordResponse = await fetch(`${server.url}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "ana@test.com"
+      })
+    });
+    const forgotPasswordBody = await forgotPasswordResponse.json();
+
+    assert.equal(forgotPasswordResponse.status, 200);
+    assert.ok(forgotPasswordBody.recovery.token);
+  } finally {
+    await server.close();
+  }
+});
+
+test("registro devuelve 409 con correo duplicado", async () => {
+  const server = await createTestServer();
+
+  try {
+    await fetch(`${server.url}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Luis",
+        email: "luis@test.com",
+        password: "Password123"
+      })
+    });
+
+    const duplicateResponse = await fetch(`${server.url}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Luis",
+        email: "luis@test.com",
+        password: "Password123"
+      })
+    });
+    const duplicateBody = await duplicateResponse.json();
+
+    assert.equal(duplicateResponse.status, 409);
+    assert.match(duplicateBody.message, /Ya existe un usuario/);
+  } finally {
+    await server.close();
+  }
+});
+
+test("CRUD de usuarios cubre alta, consulta, actualizacion y baja", async () => {
+  const server = await createTestServer();
+
+  try {
+    const createResponse = await fetch(`${server.url}/api/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Marta",
+        email: "marta@test.com",
+        password: "Password123"
+      })
+    });
+    const createBody = await createResponse.json();
+    const userId = createBody.data.id;
+
+    assert.equal(createResponse.status, 201);
+
+    const listResponse = await fetch(`${server.url}/api/users`);
+    const listBody = await listResponse.json();
+
+    assert.equal(listResponse.status, 200);
+    assert.ok(listBody.total >= 1);
+
+    const getResponse = await fetch(`${server.url}/api/users/${userId}`);
+    const getBody = await getResponse.json();
+
+    assert.equal(getResponse.status, 200);
+    assert.equal(getBody.data.email, "marta@test.com");
+
+    const updateResponse = await fetch(`${server.url}/api/users/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Marta Actualizada",
+        email: "marta.actualizada@test.com",
+        password: "Password999"
+      })
+    });
+    const updateBody = await updateResponse.json();
+
+    assert.equal(updateResponse.status, 200);
+    assert.equal(updateBody.data.name, "Marta Actualizada");
+
+    const deleteResponse = await fetch(`${server.url}/api/users/${userId}`, {
+      method: "DELETE"
+    });
+
+    assert.equal(deleteResponse.status, 200);
+
+    const getDeletedResponse = await fetch(`${server.url}/api/users/${userId}`);
+
+    assert.equal(getDeletedResponse.status, 404);
   } finally {
     await server.close();
   }
