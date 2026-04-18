@@ -3,18 +3,15 @@ const { getHome } = require("../controllers/home-controller");
 const { forgotPassword, login, register } = require("../controllers/auth-controller");
 const usersController = require("../controllers/users-controller");
 const { getOpenApi } = require("../controllers/docs-controller");
-const { sendJson } = require("../shared/http");
+const { sendJson, sendNoContent, setCorsHeaders } = require("../shared/http");
 
 const routes = [
   { method: "GET", pattern: /^\/$/, handler: getHome },
   { method: "GET", pattern: /^\/api\/health$/, handler: getHealth },
   { method: "POST", pattern: /^\/api\/auth\/register$/, handler: register },
   { method: "POST", pattern: /^\/api\/auth\/login$/, handler: login },
-  {
-    method: "POST",
-    pattern: /^\/api\/auth\/forgot-password$/,
-    handler: forgotPassword
-  },
+  { method: "POST", pattern: /^\/api\/auth\/forgot-password$/, handler: forgotPassword },
+  { method: "POST", pattern: /^\/api\/auth\/recover-password$/, handler: forgotPassword },
   { method: "GET", pattern: /^\/api\/docs\/openapi\.json$/, handler: getOpenApi },
   { method: "GET", pattern: /^\/api\/users$/, handler: usersController.list },
   { method: "POST", pattern: /^\/api\/users$/, handler: usersController.create },
@@ -36,8 +33,16 @@ const routes = [
 ];
 
 function createRouter() {
+
   return (req, res) => {
     const requestUrl = new URL(req.url, "http://localhost");
+    setCorsHeaders(res);
+
+    if (req.method === "OPTIONS") {
+      sendNoContent(res);
+      return;
+    }
+
     const matches = routes.filter((route) => route.pattern.test(requestUrl.pathname));
 
     if (matches.length === 0) {
@@ -49,7 +54,6 @@ function createRouter() {
     }
 
     const route = matches.find((candidate) => candidate.method === req.method);
-
     if (!route) {
       sendJson(res, 405, {
         error: "Method Not Allowed",

@@ -3,6 +3,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createApp } = require("../src/app");
 
+const seedIds = {
+  ana: "8eb04e2d-4604-4acd-a1ac-06dad0b063fa",
+  luis: "8b6f3d04-b7d9-42c0-a2f6-38c349c5ae24"
+};
+
 async function createTestServer() {
   const app = createApp();
   const server = http.createServer((req, res) => app.handle(req, res));
@@ -90,8 +95,9 @@ test("flujo de registro, login y recuperacion funciona", async () => {
     assert.equal(loginResponse.status, 200);
     assert.ok(loginBody.token);
     assert.equal(loginBody.user.name, "Ana Perez");
+    assert.equal(loginBody.user.fullName, "Ana Perez");
 
-    const forgotPasswordResponse = await fetch(`${server.url}/api/auth/forgot-password`, {
+    const forgotPasswordResponse = await fetch(`${server.url}/api/auth/recover-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -148,6 +154,7 @@ test("CRUD de usuarios cubre alta, consulta, actualizacion y baja", async () => 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Marta",
+        role: "Viewer",
         email: "marta@test.com",
         password: "Password123"
       })
@@ -173,7 +180,8 @@ test("CRUD de usuarios cubre alta, consulta, actualizacion y baja", async () => 
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: "Marta Actualizada",
+        fullName: "Marta Actualizada",
+        role: "Admin",
         email: "marta.actualizada@test.com",
         password: "Password999"
       })
@@ -181,7 +189,8 @@ test("CRUD de usuarios cubre alta, consulta, actualizacion y baja", async () => 
     const updateBody = await updateResponse.json();
 
     assert.equal(updateResponse.status, 200);
-    assert.equal(updateBody.data.name, "Marta Actualizada");
+    assert.equal(updateBody.data.fullName, "Marta Actualizada");
+    assert.equal(updateBody.data.role, "Admin");
 
     const deleteResponse = await fetch(`${server.url}/api/users/${userId}`, {
       method: "DELETE"
@@ -192,6 +201,151 @@ test("CRUD de usuarios cubre alta, consulta, actualizacion y baja", async () => 
     const getDeletedResponse = await fetch(`${server.url}/api/users/${userId}`);
 
     assert.equal(getDeletedResponse.status, 404);
+  } finally {
+    await server.close();
+  }
+});
+
+test("POST /api/auth/login autentica un usuario existente", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        email: "ana@empresa.com",
+        password: "123456"
+      })
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.user.email, "ana@empresa.com");
+    assert.equal(body.user.role, "Admin");
+  } finally {
+    await server.close();
+  }
+});
+
+test("POST /api/auth/register registra un usuario nuevo", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/auth/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fullName: "Maria Perez",
+        email: "maria@empresa.com",
+        password: "654321"
+      })
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 201);
+    assert.equal(body.user.email, "maria@empresa.com");
+    assert.equal(body.user.role, "Viewer");
+  } finally {
+    await server.close();
+  }
+});
+
+test("GET /api/users lista los usuarios disponibles", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/users`);
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.items.length, 2);
+    assert.equal(body.items[0].email, "ana@empresa.com");
+  } finally {
+    await server.close();
+  }
+});
+
+test("POST /api/users crea un usuario nuevo", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/users`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fullName: "Carlos Ruiz",
+        email: "carlos@empresa.com",
+        role: "Viewer"
+      })
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 201);
+    assert.equal(body.user.fullName, "Carlos Ruiz");
+    assert.match(body.user.id, /^[a-f0-9-]{36}$/);
+  } finally {
+    await server.close();
+  }
+});
+
+test("PUT /api/users/:id actualiza un usuario existente", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/users/${seedIds.luis}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fullName: "Luis Diaz Actualizado",
+        email: "luis@empresa.com",
+        role: "Admin"
+      })
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.user.role, "Admin");
+    assert.equal(body.user.fullName, "Luis Diaz Actualizado");
+  } finally {
+    await server.close();
+  }
+});
+
+test("DELETE /api/users/:id elimina un usuario existente", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/users/${seedIds.luis}`, {
+      method: "DELETE"
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.match(body.message, /eliminado correctamente/i);
+  } finally {
+    await server.close();
+  }
+});
+
+test("OPTIONS /api/users responde para preflight de CORS", async () => {
+  const server = await createTestServer();
+
+  try {
+    const response = await fetch(`${server.url}/api/users`, {
+      method: "OPTIONS"
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
   } finally {
     await server.close();
   }

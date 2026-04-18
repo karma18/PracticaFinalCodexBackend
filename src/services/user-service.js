@@ -39,9 +39,10 @@ function comparePassword(password, storedPasswordHash) {
 }
 
 function validateUserInput(payload, { isUpdate = false } = {}) {
-  const name = sanitizeText(payload.name);
+  const name = sanitizeText(payload.fullName ?? payload.name);
   const email = validateEmail(payload.email);
   const password = sanitizeText(payload.password);
+  const role = sanitizeText(payload.role);
 
   const errors = [];
 
@@ -58,8 +59,14 @@ function validateUserInput(payload, { isUpdate = false } = {}) {
   }
 
   if (!isUpdate || payload.password !== undefined) {
-    if (!password || password.length < 8) {
-      errors.push("La contrasena es obligatoria y debe tener al menos 8 caracteres.");
+    if (!password || password.length < 6) {
+      errors.push("La contrasena es obligatoria y debe tener al menos 6 caracteres.");
+    }
+  }
+
+  if (!isUpdate || payload.role !== undefined) {
+    if (payload.role !== undefined && !role) {
+      errors.push("El rol es obligatorio.");
     }
   }
 
@@ -68,7 +75,8 @@ function validateUserInput(payload, { isUpdate = false } = {}) {
     values: {
       name,
       email,
-      password
+      password,
+      role
     }
   };
 }
@@ -77,6 +85,8 @@ function toPublicUser(user) {
   return {
     id: user.id,
     name: user.name,
+    fullName: user.name,
+    role: user.role || "Viewer",
     email: user.email,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt
@@ -93,7 +103,11 @@ function getUserById(id) {
 }
 
 function createUser(payload) {
-  const validation = validateUserInput(payload);
+  const normalizedPayload = {
+    ...payload,
+    password: payload.password || "123456"
+  };
+  const validation = validateUserInput(normalizedPayload);
   if (validation.errors.length > 0) {
     return { error: validation.errors.join(" "), statusCode: 400 };
   }
@@ -105,6 +119,7 @@ function createUser(payload) {
   const user = userRepository.create({
     name: validation.values.name,
     email: validation.values.email,
+    role: validation.values.role || "Viewer",
     passwordHash: hashPassword(validation.values.password)
   });
 
@@ -133,7 +148,7 @@ function updateUser(id, payload) {
 
   const updatePayload = {};
 
-  if (payload.name !== undefined) {
+  if (payload.name !== undefined || payload.fullName !== undefined) {
     updatePayload.name = validation.values.name;
   }
 
@@ -143,6 +158,10 @@ function updateUser(id, payload) {
 
   if (payload.password !== undefined) {
     updatePayload.passwordHash = hashPassword(validation.values.password);
+  }
+
+  if (payload.role !== undefined) {
+    updatePayload.role = validation.values.role;
   }
 
   const updatedUser = userRepository.update(id, updatePayload);
@@ -161,7 +180,10 @@ function deleteUser(id) {
 }
 
 function registerUser(payload) {
-  return createUser(payload);
+  return createUser({
+    ...payload,
+    role: "Viewer"
+  });
 }
 
 function loginUser(payload) {

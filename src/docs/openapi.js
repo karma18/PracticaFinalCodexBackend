@@ -22,6 +22,7 @@ const openApiDocument = {
             "application/json": {
               example: {
                 name: "Ana Perez",
+                fullName: "Ana Perez",
                 email: "ana@example.com",
                 password: "Password123"
               }
@@ -74,6 +75,25 @@ const openApiDocument = {
         }
       }
     },
+    "/api/auth/recover-password": {
+      post: {
+        summary: "Alias de recuperacion para el frontend",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              example: {
+                email: "ana@example.com"
+              }
+            }
+          }
+        },
+        responses: {
+          200: { description: "Solicitud procesada" },
+          400: { description: "Correo invalido" }
+        }
+      }
+    },
     "/api/users": {
       get: {
         summary: "Listar usuarios",
@@ -89,8 +109,9 @@ const openApiDocument = {
             "application/json": {
               example: {
                 name: "Luis Gomez",
+                fullName: "Luis Gomez",
                 email: "luis@example.com",
-                password: "Password123"
+                role: "Viewer"
               }
             }
           }
@@ -120,7 +141,9 @@ const openApiDocument = {
             "application/json": {
               example: {
                 name: "Luis Gomez Actualizado",
+                fullName: "Luis Gomez Actualizado",
                 email: "luis.actualizado@example.com",
+                role: "Admin",
                 password: "Password456"
               }
             }

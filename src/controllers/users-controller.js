@@ -10,6 +10,7 @@ const {
 function list(_req, res) {
   const users = listUsers();
   sendJson(res, 200, {
+    items: users,
     data: users,
     total: users.length
   });
@@ -27,6 +28,7 @@ function get(_req, res, params) {
   }
 
   sendJson(res, 200, {
+    user,
     data: user
   });
 }
@@ -46,6 +48,7 @@ async function create(req, res) {
 
     sendJson(res, 201, {
       message: "Usuario creado correctamente.",
+      user: result.user,
       data: result.user
     });
   } catch (error) {
@@ -71,6 +74,7 @@ async function update(req, res, params) {
 
     sendJson(res, 200, {
       message: "Usuario actualizado correctamente.",
+      user: result.user,
       data: result.user
     });
   } catch (error) {

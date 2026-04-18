@@ -1,3 +1,9 @@
+function setCorsHeaders(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
 
@@ -49,9 +55,15 @@ function readJsonBody(req) {
     });
   });
 }
+function sendNoContent(res) {
+  res.writeHead(204);
+  res.end();
+}
 
 module.exports = {
   readJsonBody,
   sendJson,
-  sendText
+  sendText,
+  sendNoContent,
+  setCorsHeaders
 };

@@ -1,7 +1,9 @@
 const { createRouter } = require("./routes/router");
+const { userRepository } = require("./repositories/user-repository");
 
 class App {
   constructor() {
+    userRepository.reset();
     this.router = createRouter();
   }
 

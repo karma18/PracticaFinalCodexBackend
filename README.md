@@ -39,6 +39,22 @@ Puedes cambiar el puerto con la variable de entorno `PORT`.
 ### Base
 - `GET /`
 - `GET /api/health`
+- `POST /api/auth/login`
+- `POST /api/auth/register`
+- `POST /api/auth/recover-password`
+- `GET /api/users`
+- `POST /api/users`
+- `PUT /api/users/:id`
+- `DELETE /api/users/:id`
+
+## Integracion con el frontend
+
+El backend expone CORS abierto para desarrollo local, por lo que puede ser consumido desde Vite en `http://localhost:5173`.
+
+Usuarios semilla para probar el flujo:
+
+- `ana@empresa.com` / `123456`
+- `luis@empresa.com` / `123456`
 
 ### Autenticacion
 - `POST /api/auth/register`

@@ -44,7 +44,7 @@ async function login(req, res) {
     }
 
     sendJson(res, 200, {
-      message: "Login exitoso.",
+      message: "Inicio de sesion exitoso.",
       token: result.token,
       user: result.user
     });
